@@ -29,9 +29,12 @@
       flex-direction:column;
     }
     header { display:flex; align-items:center; justify-content:space-between; }
+    .header-actions { display:flex; align-items:center; margin-right:-10px; }
     .date { font-size:13px; font-weight:750; }
     .date span { display:block; margin-top:3px; color:var(--muted); font-size:11px; font-weight:500; }
-    .menu-button { width:42px; height:42px; margin-right:-10px; border:0; background:transparent; font-size:22px; letter-spacing:2px; }
+    .write-button,.menu-button { height:42px; border:0; background:transparent; }
+    .write-button { padding:0 13px; color:var(--accent); font-size:14px; font-weight:800; }
+    .menu-button { width:42px; font-size:22px; letter-spacing:2px; }
     .progress { display:flex; gap:6px; margin-top:22px; }
     .progress i { height:4px; flex:1; border-radius:999px; background:var(--line); transition:.25s; }
     .progress i.filled { background:var(--accent); }
@@ -72,6 +75,15 @@
     .modal { padding:24px; }
     .modal h2 { margin:0 0 7px; font-family:"Songti SC",serif; font-size:27px; }
     .modal>p { margin:0 0 20px; color:var(--muted); font-size:13px; line-height:1.6; }
+    .note-field { margin-top:14px; }
+    .note-field label { display:block; margin-bottom:7px; font-size:13px; font-weight:750; }
+    .note-field input { width:100%; height:48px; padding:0 14px; border:1px solid var(--line); border-radius:13px; background:#fff; outline:none; }
+    .note-field textarea { min-height:210px; }
+    .note-field input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    .note-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+    .note-actions button { min-height:50px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .note-actions .save-note { color:#fff; border-color:var(--ink); background:var(--ink); font-weight:800; }
+    .note-actions .save-note:disabled { color:#a7a7a3; border-color:#e5e3dc; background:#e5e3dc; }
     .menu-list { display:grid; gap:9px; }
     .menu-list button,.close-button { min-height:52px; border:1px solid var(--line); border-radius:14px; background:#fff; }
     .menu-list button { display:flex; align-items:center; justify-content:space-between; padding:0 16px; text-align:left; }
@@ -96,7 +108,10 @@
   <main class="app">
     <header>
       <div class="date" id="dateLabel"></div>
-      <button class="menu-button" id="openMenu" aria-label="打开菜单">···</button>
+      <div class="header-actions">
+        <button class="write-button" id="openNote">写</button>
+        <button class="menu-button" id="openMenu" aria-label="打开菜单">···</button>
+      </div>
     </header>
 
     <div class="progress" id="progress" aria-label="今日记录积分"></div>
@@ -133,6 +148,26 @@
       <p id="recordsIntro"></p>
       <div class="records" id="records"></div>
       <button class="close-button" data-close>关闭</button>
+    </div>
+  </dialog>
+
+  <dialog id="noteDialog">
+    <div class="modal">
+      <h2>随记</h2>
+      <p>标题由你自己写，也可以留空。这里没有问题需要回答。</p>
+      <div class="note-field">
+        <label for="noteTitle">标题（可不填）</label>
+        <input id="noteTitle" maxlength="80" autocomplete="off">
+      </div>
+      <div class="note-field">
+        <label for="noteBody">正文</label>
+        <textarea id="noteBody" maxlength="1000" placeholder="随便写点什么……"></textarea>
+        <div class="counter" id="noteCount">0/1000</div>
+      </div>
+      <div class="note-actions">
+        <button type="button" data-close>先放着</button>
+        <button class="save-note" id="saveNote" type="button" disabled>存下</button>
+      </div>
     </div>
   </dialog>
 
@@ -197,6 +232,7 @@
     ];
 
     const STORAGE_KEY = "riji-v1";
+    const NOTE_DRAFT_KEY = "riji-note-draft";
     const dayKey = () => new Date().toLocaleDateString("sv-SE");
     const loadState = () => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { days:{} }; }
@@ -333,8 +369,9 @@
 
     function updateToday() {
       const count = today().records.length;
-      const score = Math.min(count, 5);
-      const totalScore = Object.values(state.days).reduce((sum, day) => sum + Math.min(day.records.length, 5), 0);
+      const cardCount = today().records.filter(record => record.type !== "note").length;
+      const score = Math.min(cardCount, 5);
+      const totalScore = Object.values(state.days).reduce((sum, day) => sum + Math.min(day.records.filter(record => record.type !== "note").length, 5), 0);
       $("todayCount").textContent = count;
       $("todayScore").textContent = `+${score}`;
       $("todayMenuText").textContent = `${count} 个片段`;
@@ -344,12 +381,15 @@
 
     function recordHtml(record) {
       const time = new Date(record.at).toLocaleTimeString("zh-CN", {hour:"2-digit", minute:"2-digit"});
-      return `<div class="record"><div class="record-top"><b>${escapeHtml(record.question)}</b><small>${time}</small></div><p>${escapeHtml(record.answer)}</p></div>`;
+      const title = record.type === "note" ? (record.title || "随记") : record.question;
+      const label = record.type === "note" ? `随记 · ${time}` : time;
+      return `<div class="record"><div class="record-top"><b>${escapeHtml(title)}</b><small>${label}</small></div>${record.answer ? `<p>${escapeHtml(record.answer)}</p>` : ""}</div>`;
     }
 
     function showToday() {
       $("recordsTitle").textContent = "今天";
-      $("recordsIntro").textContent = `留下 ${today().records.length} 个片段，记录积分 +${Math.min(today().records.length,5)}。`;
+      const cardCount = today().records.filter(record => record.type !== "note").length;
+      $("recordsIntro").textContent = `留下 ${today().records.length} 个片段，记录积分 +${Math.min(cardCount,5)}。`;
       $("records").innerHTML = today().records.length ? [...today().records].reverse().map(recordHtml).join("") : '<div class="empty">今天的第一张卡还在路上。</div>';
       $("recordsDialog").showModal();
     }
@@ -358,12 +398,12 @@
       const days = Object.entries(state.days).filter(([,day]) => day.records.length).sort(([a],[b]) => b.localeCompare(a));
       $("recordsTitle").textContent = "往日";
       $("recordsIntro").textContent = "按天收好，每次导出都会包含这里的全部内容。";
-      $("records").innerHTML = days.length ? days.map(([date,day]) => `<section class="day-group"><div class="day-title"><span>${formatDate(date)}</span><span>+${Math.min(day.records.length,5)}</span></div>${[...day.records].reverse().map(recordHtml).join("")}</section>`).join("") : '<div class="empty">还没有往日记录。</div>';
+      $("records").innerHTML = days.length ? days.map(([date,day]) => `<section class="day-group"><div class="day-title"><span>${formatDate(date)}</span><span>+${Math.min(day.records.filter(record => record.type !== "note").length,5)}</span></div>${[...day.records].reverse().map(recordHtml).join("")}</section>`).join("") : '<div class="empty">还没有往日记录。</div>';
       $("recordsDialog").showModal();
     }
 
     function exportJson() {
-      const payload = { app:"日迹", version:1, exportedAt:new Date().toISOString(), scoreRule:"每张记录 +1，每日最多 +5", days:state.days };
+      const payload = { app:"日迹", version:2, exportedAt:new Date().toISOString(), scoreRule:"每张卡片记录 +1，每日最多 +5；随记不计分", days:state.days };
       const blob = new Blob([JSON.stringify(payload,null,2)], {type:"application/json"});
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -391,7 +431,46 @@
       toastTimer = setTimeout(() => $("toast").classList.remove("show"), 1800);
     }
 
+    function loadNoteDraft() {
+      try { return JSON.parse(localStorage.getItem(NOTE_DRAFT_KEY)) || { title:"", body:"" }; }
+      catch { return { title:"", body:"" }; }
+    }
+
+    function updateNoteDraft() {
+      const draft = { title:$("noteTitle").value, body:$("noteBody").value };
+      localStorage.setItem(NOTE_DRAFT_KEY, JSON.stringify(draft));
+      $("noteCount").textContent = `${draft.body.length}/1000`;
+      $("saveNote").disabled = !draft.title.trim() && !draft.body.trim();
+    }
+
+    function openNote() {
+      const draft = loadNoteDraft();
+      $("noteTitle").value = draft.title;
+      $("noteBody").value = draft.body;
+      updateNoteDraft();
+      $("noteDialog").showModal();
+      setTimeout(() => $(draft.title ? "noteBody" : "noteTitle").focus(), 0);
+    }
+
+    function saveNote() {
+      const title = $("noteTitle").value.trim();
+      const answer = $("noteBody").value.trim();
+      if (!title && !answer) return;
+      today().records.push({ id:`note-${Date.now()}`, type:"note", title, answer, at:Date.now() });
+      localStorage.removeItem(NOTE_DRAFT_KEY);
+      $("noteTitle").value = "";
+      $("noteBody").value = "";
+      $("noteDialog").close();
+      saveState();
+      updateToday();
+      toast("随记已经收好");
+    }
+
     $("skip").addEventListener("click", chooseCard);
+    $("openNote").addEventListener("click", openNote);
+    $("noteTitle").addEventListener("input", updateNoteDraft);
+    $("noteBody").addEventListener("input", updateNoteDraft);
+    $("saveNote").addEventListener("click", saveNote);
     $("openMenu").addEventListener("click", () => $("menuDialog").showModal());
     $("openToday").addEventListener("click", () => { $("menuDialog").close(); showToday(); });
     $("openHistory").addEventListener("click", () => { $("menuDialog").close(); showHistory(); });
