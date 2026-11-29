@@ -88,6 +88,17 @@
     .menu-list button,.close-button { min-height:52px; border:1px solid var(--line); border-radius:14px; background:#fff; }
     .menu-list button { display:flex; align-items:center; justify-content:space-between; padding:0 16px; text-align:left; }
     .menu-list small { color:var(--muted); }
+    .sync-status { display:flex; align-items:center; gap:7px; }
+    .sync-dot { width:7px; height:7px; border-radius:50%; background:var(--line); }
+    .sync-dot.online { background:#5f8a68; }
+    .sync-form { display:grid; gap:13px; }
+    .sync-form label { display:grid; gap:7px; font-size:13px; font-weight:750; }
+    .sync-form input { width:100%; height:48px; padding:0 14px; border:1px solid var(--line); border-radius:13px; background:#fff; outline:none; }
+    .sync-form input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    .sync-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+    .sync-actions button { min-height:50px; border:1px solid var(--line); border-radius:14px; background:#fff; }
+    .sync-actions .primary { color:#fff; border-color:var(--ink); background:var(--ink); font-weight:800; }
+    .sync-message { min-height:20px; margin:13px 0 0!important; color:var(--accent)!important; }
     .close-button { width:100%; margin-top:18px; }
     .records { display:grid; gap:10px; }
     .record { padding:14px; border:1px solid var(--line); border-radius:14px; }
@@ -136,9 +147,26 @@
         <button id="openToday"><span>今天</span><small id="todayMenuText">0 个片段</small></button>
         <button id="openHistory"><span>往日</span><small>按天回看</small></button>
         <button id="scoreSummary"><span>累计积分</span><small id="totalScoreText">+0</small></button>
+        <button id="openSync"><span>云端同步</span><small class="sync-status"><i class="sync-dot" id="syncDot"></i><span id="syncText">未登录</span></small></button>
         <button id="exportJson"><span>导出 JSON</span><small>包含全部日期</small></button>
       </div>
       <button class="close-button" data-close>关闭</button>
+    </div>
+  </dialog>
+
+  <dialog id="syncDialog">
+    <div class="modal">
+      <h2>云端同步</h2>
+      <p id="syncIntro">登录同一个账号，让手机和电脑看到同一份日迹。</p>
+      <form class="sync-form" id="loginForm">
+        <label>用户名<input id="syncUsername" autocomplete="username" maxlength="80" required></label>
+        <label>密码<input id="syncPassword" type="password" autocomplete="current-password" required></label>
+      </form>
+      <p class="sync-message" id="syncMessage" aria-live="polite"></p>
+      <div class="sync-actions">
+        <button type="button" data-close>关闭</button>
+        <button class="primary" id="syncPrimary" type="button">登录并同步</button>
+      </div>
     </div>
   </dialog>
 
@@ -173,6 +201,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js"></script>
   <script>
     const anchors = [
       { id:"anchor-sleep", phase:"morning", kind:"清晨", question:"昨晚大约几点睡着？", hint:"早晨先收下昨夜。选最接近的一档。", type:"single", choices:["23:00 前","23:00—24:00","00:00—01:00","01:00—02:00","02:00 后","记不清"] },
@@ -233,12 +262,20 @@
 
     const STORAGE_KEY = "riji-v1";
     const NOTE_DRAFT_KEY = "riji-note-draft";
+    const CLOUD_ENV_ID = "huyang-tools-d7gk4un6ze1dde15e";
+    const CLOUD_APP_ID = "riji";
     const dayKey = () => new Date().toLocaleDateString("sv-SE");
     const loadState = () => {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { days:{} }; }
       catch { return { days:{} }; }
     };
     const state = loadState();
+    let cloudApp = null;
+    let cloudAuth = null;
+    let cloudDb = null;
+    let cloudUser = null;
+    let syncTimer = null;
+    let syncing = false;
     let current = null;
     let recent = [];
     let selected = new Set();
@@ -272,6 +309,156 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      scheduleSync();
+    }
+
+    function initCloud() {
+      if (!window.cloudbase) return false;
+      cloudApp ||= window.cloudbase.init({ env:CLOUD_ENV_ID, region:"ap-shanghai" });
+      cloudAuth ||= typeof cloudApp.auth === "function" ? cloudApp.auth() : cloudApp.auth;
+      cloudDb ||= cloudApp.rdb();
+      return true;
+    }
+
+    function mergeStates(local, remote) {
+      const merged = { days:{} };
+      const dates = new Set([...Object.keys(local?.days || {}), ...Object.keys(remote?.days || {})]);
+      dates.forEach(date => {
+        const records = [...(local?.days?.[date]?.records || []), ...(remote?.days?.[date]?.records || [])];
+        const unique = new Map();
+        records.forEach(record => {
+          const key = record.id || [record.at, record.promptId, record.type, record.title, record.answer].join("|");
+          if (!unique.has(key)) unique.set(key, record);
+        });
+        merged.days[date] = { records:[...unique.values()].sort((a,b) => (a.at || 0) - (b.at || 0)) };
+      });
+      return merged;
+    }
+
+    function setSyncStatus(text, online = Boolean(cloudUser)) {
+      $("syncText").textContent = text;
+      $("syncDot").classList.toggle("online", online);
+    }
+
+    function syncErrorMessage(error) {
+      const message = error?.message || String(error || "同步失败");
+      if (/origin|domain|source|来源|域名/i.test(message)) return "当前网址尚未加入 CloudBase 安全域名。";
+      return message;
+    }
+
+    async function readCloudState() {
+      const { data, error } = await cloudDb.from("sync_records")
+        .select("payload, client_updated_at, version")
+        .eq("app_id", CLOUD_APP_ID)
+        .eq("record_id", "state")
+        .limit(1);
+      if (error) throw error;
+      return data?.[0] || null;
+    }
+
+    async function writeCloudState() {
+      const { error } = await cloudDb.from("sync_records").upsert({
+        app_id:CLOUD_APP_ID,
+        record_id:"state",
+        record_type:"state",
+        payload:{ version:3, days:state.days },
+        client_updated_at:new Date().toISOString()
+      }, { onConflict:"user_id,app_id,record_id" });
+      if (error) throw error;
+    }
+
+    async function syncNow({ merge = true, quiet = false } = {}) {
+      if (!cloudUser || syncing || !navigator.onLine) return;
+      syncing = true;
+      if (!quiet) setSyncStatus("同步中…", true);
+      try {
+        if (merge) {
+          const remote = await readCloudState();
+          if (remote?.payload) {
+            const merged = mergeStates(state, remote.payload);
+            state.days = merged.days;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            updateToday();
+          }
+        }
+        await writeCloudState();
+        setSyncStatus("已同步", true);
+        if (!quiet) $("syncMessage").textContent = "本机与云端记录已经合并。";
+      } catch (error) {
+        setSyncStatus("同步失败", false);
+        if (!quiet) $("syncMessage").textContent = syncErrorMessage(error);
+      } finally {
+        syncing = false;
+      }
+    }
+
+    function scheduleSync() {
+      if (!cloudUser) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => syncNow({ merge:true, quiet:true }), 700);
+    }
+
+    async function refreshSession() {
+      if (!initCloud()) {
+        setSyncStatus("云服务未加载", false);
+        return;
+      }
+      const { data, error } = await cloudAuth.getSession();
+      if (error) return;
+      cloudUser = data?.session?.user || null;
+      if (cloudUser) {
+        setSyncStatus("同步中…", true);
+        await syncNow({ merge:true, quiet:true });
+      }
+    }
+
+    async function loginAndSync() {
+      if (!initCloud()) {
+        $("syncMessage").textContent = "云服务加载失败，请检查网络后重试。";
+        return;
+      }
+      const username = $("syncUsername").value.trim();
+      const password = $("syncPassword").value;
+      if (!username || !password) {
+        $("syncMessage").textContent = "请填写用户名和密码。";
+        return;
+      }
+      $("syncPrimary").disabled = true;
+      $("syncMessage").textContent = "正在登录…";
+      try {
+        const { data, error } = await cloudAuth.signInWithPassword({ username, password });
+        if (error) throw error;
+        cloudUser = data?.user || data?.session?.user || true;
+        $("syncPassword").value = "";
+        await syncNow({ merge:true });
+        renderSyncDialog();
+      } catch (error) {
+        $("syncMessage").textContent = syncErrorMessage(error);
+      } finally {
+        $("syncPrimary").disabled = false;
+      }
+    }
+
+    async function logoutCloud() {
+      $("syncPrimary").disabled = true;
+      try {
+        const { error } = await cloudAuth.signOut();
+        if (error) throw error;
+        cloudUser = null;
+        setSyncStatus("未登录", false);
+        $("syncMessage").textContent = "已退出，记录仍保留在这台设备。";
+        renderSyncDialog();
+      } catch (error) {
+        $("syncMessage").textContent = syncErrorMessage(error);
+      } finally {
+        $("syncPrimary").disabled = false;
+      }
+    }
+
+    function renderSyncDialog() {
+      $("loginForm").hidden = Boolean(cloudUser);
+      $("syncIntro").textContent = cloudUser ? "当前账号已登录。新记录会自动保存到云端。" : "登录同一个账号，让手机和电脑看到同一份日迹。";
+      $("syncPrimary").textContent = cloudUser ? "退出账号" : "登录并同步";
     }
 
     function answeredIds() {
@@ -475,6 +662,9 @@
     $("openToday").addEventListener("click", () => { $("menuDialog").close(); showToday(); });
     $("openHistory").addEventListener("click", () => { $("menuDialog").close(); showHistory(); });
     $("scoreSummary").addEventListener("click", () => toast("累计积分来自每天留下的前五张卡"));
+    $("openSync").addEventListener("click", () => { $("menuDialog").close(); $("syncMessage").textContent = ""; renderSyncDialog(); $("syncDialog").showModal(); });
+    $("syncPrimary").addEventListener("click", () => cloudUser ? logoutCloud() : loginAndSync());
+    $("loginForm").addEventListener("submit", event => { event.preventDefault(); loginAndSync(); });
     $("exportJson").addEventListener("click", exportJson);
     document.querySelectorAll("[data-close]").forEach(button => button.addEventListener("click", () => button.closest("dialog").close()));
     document.querySelectorAll("dialog").forEach(dialog => dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); }));
@@ -483,6 +673,7 @@
     $("dateLabel").innerHTML = `${now.toLocaleDateString("zh-CN", {month:"long", day:"numeric"})}<span>${now.toLocaleDateString("zh-CN", {weekday:"long"})}</span>`;
     updateToday();
     chooseCard();
+    refreshSession();
   </script>
 </body>
 </html>
