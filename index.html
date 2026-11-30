@@ -213,27 +213,67 @@
     const timePrompts = [
       { id:"morning-body", phase:"morning", kind:"清晨", question:"刚醒来的身体是什么天气？", hint:"选最接近的一种。", type:"single", choices:["晴朗","多云","潮湿","起风","雾很重","还没看清"] },
       { id:"morning-dream", phase:"morning", kind:"梦的余温", question:"昨晚的梦还留下了什么？", hint:"一个人、一处地方或一种感觉都可以。", type:"text", placeholder:"梦里还留着……" },
+      { id:"morning-first-sound", phase:"morning", kind:"清晨", question:"今天最先抵达耳边的声音是什么？", hint:"留下一小段清晨的声景。", type:"text", placeholder:"我先听见……" },
+      { id:"morning-window", phase:"morning", kind:"清晨", question:"窗外今天像哪一种开场？", hint:"天气、光线或街道都可以。", type:"text", placeholder:"今天从……开场" },
+      { id:"morning-taste", phase:"morning", kind:"清晨", question:"今早嘴里留下了什么味道？", hint:"早餐、牙膏或空气都算。", type:"text", placeholder:"今早是……的味道" },
+      { id:"morning-wish", phase:"morning", kind:"清晨", question:"今天想遇见哪一种小幸运？", hint:"不用宏大，刚刚好就行。", type:"text", placeholder:"希望遇见……" },
+      { id:"morning-carry", phase:"morning", kind:"清晨", question:"出门时，哪样东西最像今天的护身符？", hint:"工牌、耳机、水杯都可以。", type:"text", placeholder:"今天带着……" },
       { id:"day-scene", phase:"day", kind:"白日", question:"此刻正在发生什么？", hint:"像给这一分钟拍一张文字照片。", type:"text", placeholder:"我正在……" },
       { id:"day-block", phase:"day", kind:"白日", question:"刚才是哪一步让你停住了？", hint:"只写具体的一步，不解释自己。", type:"text", placeholder:"我停在……" },
+      { id:"day-surface", phase:"day", kind:"白日", question:"手边哪一种触感最清晰？", hint:"桌面、衣料、杯壁或风。", type:"text", placeholder:"摸起来……" },
+      { id:"day-people", phase:"day", kind:"白日", question:"刚才谁从你的今天路过？", hint:"留下一句话或一个动作。", type:"text", placeholder:"刚才……" },
+      { id:"day-tiny-progress", phase:"day", kind:"白日", question:"哪件事已经悄悄往前了一格？", hint:"只记录事实，不必评价大小。", type:"text", placeholder:"往前了一格的是……" },
+      { id:"day-background", phase:"day", kind:"白日", question:"此刻的背景里有什么容易被忽略？", hint:"看一眼四周，再写一个细节。", type:"text", placeholder:"背景里有……" },
+      { id:"day-appetite", phase:"day", kind:"白日", question:"现在更想靠近什么，离开什么？", hint:"各写一个词也可以。", type:"text", placeholder:"靠近……，离开……" },
       { id:"evening-turn", phase:"evening", kind:"入夜", question:"今天哪一刻开始变得不一样？", hint:"可能是一句话、一个消息或一次转身。", type:"text", placeholder:"从……开始" },
       { id:"evening-finished", phase:"evening", kind:"入夜", question:"今天有什么已经可以放下？", hint:"完成、取消或决定不做，都算。", type:"text", placeholder:"可以放下的是……" },
+      { id:"evening-light", phase:"evening", kind:"入夜", question:"傍晚的光落在了哪里？", hint:"真实看见的，或记忆里的一束光。", type:"text", placeholder:"光落在……" },
+      { id:"evening-meal", phase:"evening", kind:"入夜", question:"今天哪一口食物最值得记住？", hint:"味道、温度或一起吃的人都可以。", type:"text", placeholder:"最好记的一口是……" },
+      { id:"evening-message", phase:"evening", kind:"入夜", question:"今天哪句话还在脑中回响？", hint:"别人说的，或你没说出口的。", type:"text", placeholder:"还在回响的是……" },
+      { id:"evening-unexpected", phase:"evening", kind:"入夜", question:"今天有什么没有按剧本发生？", hint:"意外不一定是坏事。", type:"text", placeholder:"没想到……" },
+      { id:"evening-kept", phase:"evening", kind:"入夜", question:"今天守住了哪件微小的事？", hint:"一顿饭、一次回复、一段休息都算。", type:"text", placeholder:"我守住了……" },
       { id:"bedtime-one", phase:"bedtime", kind:"睡前", question:"今天最值得留下的一件事是什么？", hint:"只留一件，其他的让今天带走。", type:"text", placeholder:"今天留下……" },
-      { id:"bedtime-tomorrow", phase:"bedtime", kind:"睡前", question:"明天醒来后，最先照看什么？", hint:"不是完整计划，只留一个方向。", type:"text", placeholder:"明天先照看……" }
+      { id:"bedtime-tomorrow", phase:"bedtime", kind:"睡前", question:"明天醒来后，最先照看什么？", hint:"不是完整计划，只留一个方向。", type:"text", placeholder:"明天先照看……" },
+      { id:"bedtime-frame", phase:"bedtime", kind:"睡前", question:"闭上眼前，今天最后一帧是什么？", hint:"一处光、一张脸或一个动作。", type:"text", placeholder:"最后一帧是……" },
+      { id:"bedtime-kindness", phase:"bedtime", kind:"睡前", question:"今天收到过哪一种善意？", hint:"很小的照顾也值得留下。", type:"text", placeholder:"我收到……" },
+      { id:"bedtime-body", phase:"bedtime", kind:"睡前", question:"身体现在最想把哪里交给床铺？", hint:"选最有存在感的位置。", type:"single", choices:["眼睛","肩颈","后背","双腿","头脑","整个人"] },
+      { id:"bedtime-weather", phase:"bedtime", kind:"睡前", question:"如果今天是一场天气，它最后怎样收尾？", hint:"晴、雨、风、雾，或自创一种。", type:"text", placeholder:"今天在……中收尾" },
+      { id:"bedtime-thanks", phase:"bedtime", kind:"睡前", question:"今天有什么值得轻轻说声谢谢？", hint:"可以是人、物或自己完成的一步。", type:"text", placeholder:"谢谢……" }
     ];
 
     const surprises = [
       { id:"spark-morning-film", phase:"morning", kind:"晨光彩蛋", question:"如果昨晚的梦是一部电影，它叫什么？", hint:"片名可以认真，也可以荒诞。", type:"text", placeholder:"《……》" },
       { id:"spark-morning-color", phase:"morning", kind:"晨光彩蛋", question:"给今天选一种颜色。", hint:"不需要说明理由。", type:"single", choices:["雾蓝","豆绿","日落橙","葡萄紫","月光白","煤黑"] },
       { id:"spark-morning-message", phase:"morning", kind:"晨光彩蛋", question:"清晨偷偷递来了一张纸条，上面写着什么？", hint:"写给今天的你。", type:"text", placeholder:"纸条上写着……" },
+      { id:"spark-morning-door", phase:"morning", kind:"晨光彩蛋", question:"推开今天的门，门后是什么景色？", hint:"现实或幻想都可以。", type:"text", placeholder:"门后是……" },
+      { id:"spark-morning-pocket", phase:"morning", kind:"晨光彩蛋", question:"今天的口袋里想装一种什么能力？", hint:"可以很具体，也可以很奇怪。", type:"text", placeholder:"装进……" },
+      { id:"spark-morning-creature", phase:"morning", kind:"晨光彩蛋", question:"清晨派了哪只小动物来陪你？", hint:"凭第一眼选择。", type:"single", choices:["窗台麻雀","困倦小熊","赶路狐狸","晒光壁虎","慢吞吞海豹","隐身小猫"] },
+      { id:"spark-morning-postcard", phase:"morning", kind:"晨光彩蛋", question:"从梦里寄回一张明信片，画面是什么？", hint:"只写明信片正面的画。", type:"text", placeholder:"画面上有……" },
+      { id:"spark-morning-season", phase:"morning", kind:"晨光彩蛋", question:"今天醒来像突然进入了哪个季节？", hint:"身体的季节也算。", type:"single", choices:["早春","盛夏","初秋","深冬","梅雨季","季节之外"] },
       { id:"spark-day-title", phase:"day", kind:"白日彩蛋", question:"给眼前这一幕取一个章节名。", hint:"像小说里短短的一章。", type:"text", placeholder:"这一章叫……" },
       { id:"spark-day-sound", phase:"day", kind:"白日彩蛋", question:"现在能捕捉到哪三种声音？", hint:"听十秒，再把它们写下来。", type:"text", placeholder:"我听见……" },
       { id:"spark-day-animal", phase:"day", kind:"白日彩蛋", question:"此刻的你更像哪种动物？", hint:"凭第一反应选。", type:"single", choices:["晒太阳的猫","赶路的蚂蚁","放空的水豚","警觉的兔子","缓慢的蜗牛","盘旋的鸟"] },
+      { id:"spark-day-camera", phase:"day", kind:"白日彩蛋", question:"如果镜头突然推近，会拍到哪个细节？", hint:"给这一秒一个特写。", type:"text", placeholder:"镜头拍到……" },
+      { id:"spark-day-npc", phase:"day", kind:"白日彩蛋", question:"今天遇到的路人会发布什么支线任务？", hint:"把日常写成游戏提示。", type:"text", placeholder:"支线任务：……" },
+      { id:"spark-day-museum", phase:"day", kind:"白日彩蛋", question:"从此刻挑一件东西送进今日博物馆。", hint:"再普通也可以。", type:"text", placeholder:"今日藏品：……" },
+      { id:"spark-day-caption", phase:"day", kind:"白日彩蛋", question:"给现在的画面配一句弹幕。", hint:"短一点，越真实越好。", type:"text", placeholder:"弹幕：……" },
+      { id:"spark-day-door", phase:"day", kind:"白日彩蛋", question:"眼前哪扇普通的门最像通往另一段故事？", hint:"电梯门、办公室门或网页入口都算。", type:"text", placeholder:"这扇门通往……" },
       { id:"spark-evening-replay", phase:"evening", kind:"暮色彩蛋", question:"如果重播今天的一分钟，你会选哪一分钟？", hint:"不用选最重要的，只选想再看一次的。", type:"text", placeholder:"我会重播……" },
       { id:"spark-evening-odd", phase:"evening", kind:"暮色彩蛋", question:"今天有什么荒谬但有点好笑？", hint:"给今天留一点不严肃。", type:"text", placeholder:"好笑的是……" },
       { id:"spark-evening-object", phase:"evening", kind:"暮色彩蛋", question:"今天哪件普通东西最有戏？", hint:"杯子、电梯、工牌、晚霞都可以。", type:"text", placeholder:"今天的主角是……" },
+      { id:"spark-evening-trailer", phase:"evening", kind:"暮色彩蛋", question:"为今天剪一段十秒预告，会出现什么？", hint:"挑三个快速闪过的镜头。", type:"text", placeholder:"预告里闪过……" },
+      { id:"spark-evening-award", phase:"evening", kind:"暮色彩蛋", question:"今天要颁一座什么奇怪的奖？", hint:"奖项和得主都由你决定。", type:"text", placeholder:"把……奖颁给……" },
+      { id:"spark-evening-menu", phase:"evening", kind:"暮色彩蛋", question:"如果今天是一份菜单，主菜叫什么？", hint:"把一天变成一道菜。", type:"text", placeholder:"今日主菜：……" },
+      { id:"spark-evening-shadow", phase:"evening", kind:"暮色彩蛋", question:"暮色把哪件小事的影子拉长了？", hint:"写下突然变得显眼的事。", type:"text", placeholder:"影子落在……" },
+      { id:"spark-evening-bottle", phase:"evening", kind:"暮色彩蛋", question:"把今天装进玻璃瓶，会是什么颜色和声音？", hint:"各写一种就够了。", type:"text", placeholder:"颜色是……，声音是……" },
       { id:"spark-bedtime-credits", phase:"bedtime", kind:"夜航彩蛋", question:"给今天写一句片尾字幕。", hint:"灯暗下来之前，留下一行字。", type:"text", placeholder:"片尾字幕：……" },
       { id:"spark-bedtime-box", phase:"bedtime", kind:"夜航彩蛋", question:"今天要把什么放进记忆盒子？", hint:"可以是一句话、一个表情或一阵风。", type:"text", placeholder:"我想收好……" },
-      { id:"spark-bedtime-music", phase:"bedtime", kind:"夜航彩蛋", question:"今天的片尾曲是哪一首？", hint:"写歌名，或者只写它听起来像什么。", type:"text", placeholder:"片尾曲是……" }
+      { id:"spark-bedtime-music", phase:"bedtime", kind:"夜航彩蛋", question:"今天的片尾曲是哪一首？", hint:"写歌名，或者只写它听起来像什么。", type:"text", placeholder:"片尾曲是……" },
+      { id:"spark-bedtime-constellation", phase:"bedtime", kind:"夜航彩蛋", question:"把今天的三个片段连成星座，它叫什么？", hint:"不用解释星图。", type:"text", placeholder:"这是……座" },
+      { id:"spark-bedtime-lamp", phase:"bedtime", kind:"夜航彩蛋", question:"关灯前，想为哪段记忆留一盏小灯？", hint:"只照亮一个片段。", type:"text", placeholder:"灯留给……" },
+      { id:"spark-bedtime-book", phase:"bedtime", kind:"夜航彩蛋", question:"今天夹进书里的书签写着什么？", hint:"一句话、一小段对白都可以。", type:"text", placeholder:"书签上写着……" },
+      { id:"spark-bedtime-moon", phase:"bedtime", kind:"夜航彩蛋", question:"今晚的月亮替今天保管什么？", hint:"交给它一件东西。", type:"text", placeholder:"请替我保管……" },
+      { id:"spark-bedtime-dream", phase:"bedtime", kind:"夜航彩蛋", question:"今晚想把梦调成哪一种频道？", hint:"选一个睡前频道。", type:"single", choices:["远方旅行","荒诞喜剧","温柔日常","奇幻冒险","旧日重播","无梦静音"] }
     ];
 
     const prompts = [
@@ -262,6 +302,7 @@
 
     const STORAGE_KEY = "riji-v1";
     const NOTE_DRAFT_KEY = "riji-note-draft";
+    const RECENT_KEY = "riji-recent-cards";
     const CLOUD_ENV_ID = "huyang-tools-d7gk4un6ze1dde15e";
     const CLOUD_APP_ID = "riji";
     const dayKey = () => new Date().toLocaleDateString("sv-SE");
@@ -277,18 +318,24 @@
     let syncTimer = null;
     let syncing = false;
     let current = null;
-    let recent = [];
+    let recent = (() => {
+      try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; }
+      catch { return []; }
+    })();
     let selected = new Set();
     let textValue = "";
     const $ = id => document.getElementById(id);
 
-    function currentPhase() {
-      const hour = new Date().getHours();
-      if (hour < 8) return "bedtime";
+    function phaseForHour(hour) {
+      if (hour < 5) return "bedtime";
       if (hour < 11) return "morning";
       if (hour < 17) return "day";
       if (hour < 21) return "evening";
       return "bedtime";
+    }
+
+    function currentPhase() {
+      return phaseForHour(new Date().getHours());
     }
 
     const phaseLabels = { morning:"清晨", day:"白日", evening:"入夜", bedtime:"睡前" };
@@ -468,20 +515,29 @@
     function availableCards() {
       const phase = currentPhase();
       const answered = answeredIds();
-      const pendingAnchors = anchors.filter(x => x.phase === phase && !answered.has(x.id) && !recent.includes(x.id));
+      const pendingAnchors = anchors.filter(x => x.phase === phase && !answered.has(x.id));
       if (pendingAnchors.length) return pendingAnchors;
-      const unseen = item => !recent.slice(-5).includes(item.id) && !answered.has(item.id);
+      const unseen = item => !recent.includes(item.id) && !answered.has(item.id);
       const phasePrompts = [...timePrompts.filter(x => x.phase === phase), ...prompts.filter(x => promptFitsPhase(x, phase))].filter(unseen);
       const phaseSurprises = surprises.filter(x => x.phase === phase && unseen(x));
       if (phaseSurprises.length && Math.random() < .34) return phaseSurprises;
       if (phasePrompts.length) return phasePrompts;
-      return [...timePrompts, ...prompts, ...surprises].filter(x => !recent.slice(-5).includes(x.id));
+      if (phaseSurprises.length) return phaseSurprises;
+      return [
+        ...timePrompts.filter(x => x.phase === phase),
+        ...prompts.filter(x => promptFitsPhase(x, phase)),
+        ...surprises.filter(x => x.phase === phase)
+      ];
     }
 
     function chooseCard() {
-      const list = availableCards().filter(x => x.id !== current?.id);
-      current = list[Math.floor(Math.random() * list.length)] || prompts[0];
+      const pool = availableCards();
+      const alternatives = pool.filter(x => x.id !== current?.id);
+      const list = alternatives.length ? alternatives : pool;
+      current = list[Math.floor(Math.random() * list.length)] || timePrompts.find(x => x.phase === currentPhase());
       recent.push(current.id);
+      recent = recent.slice(-24);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
       selected = new Set();
       textValue = "";
       renderCard();
